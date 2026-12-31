@@ -60,6 +60,7 @@ add_subdirectory(concurrency)
 add_subdirectory(cppcoreguidelines)
 add_subdirectory(custom)
 add_subdirectory(darwin)
+add_subdirectory(esri)
 add_subdirectory(fuchsia)
 add_subdirectory(google)
 add_subdirectory(linuxkernel)
@@ -86,6 +87,7 @@ set(ALL_CLANG_TIDY_CHECKS
   clangTidyConcurrencyModule
   clangTidyCppCoreGuidelinesModule
   clangTidyDarwinModule
+  clangTidyEsriModule
   clangTidyFuchsiaModule
   clangTidyGoogleModule
   clangTidyLinuxKernelModule
