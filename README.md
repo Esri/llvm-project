@@ -28,9 +28,9 @@ elif [[ "${os}" == *"Linux"* ]]; then
 fi
 
 mkdir -p ${LLVM_HOME} && cd ${LLVM_HOME}
-git clone --branch runtimecore_19.1.2 git@github.com:Esri/include-what-you-use.git
-git clone --branch runtimecore_19.1.2 git@github.com:Esri/llvm-project.git
-git clone --branch runtimecore_19.1.2 git@github.com:Esri/xunused.git
+git clone --branch runtimecore_23.1.8 git@github.com:Esri/include-what-you-use.git
+git clone --branch runtimecore_23.1.8 git@github.com:Esri/llvm-project.git
+git clone --branch runtimecore_23.1.8 git@github.com:Esri/xunused.git
 ```
 
 ## Linux
@@ -44,14 +44,14 @@ easily allow you to build for arm64 using an arm64 based mac machine to get good
 you can run the following commands:
 
 ```bash
-docker build --platform=linux/amd64 --tag=llvm:19.1.2-amd64 - < ${HOME}/llvm/llvm-project/llvm.dockerfile
-docker build --platform=linux/arm64 --tag=llvm:19.1.2-arm64 - < ${HOME}/llvm/llvm-project/llvm.dockerfile
+docker build --platform=linux/amd64 --tag=llvm:23.1.8-amd64 - < ${HOME}/llvm/llvm-project/llvm.dockerfile
+docker build --platform=linux/arm64 --tag=llvm:23.1.8-arm64 - < ${HOME}/llvm/llvm-project/llvm.dockerfile
 ```
 
 This will create the needed Ubuntu 22.04 sand-boxed environments that we'll use to build. When you're ready to build,
 you can then start the container with the following command:
 
-`docker run --rm -it -u $(id -u):$(id -g) --volume ${HOME}/llvm:/llvm --workdir /llvm llvm:19.1.2-amd64 bash`
+`docker run --rm -it -u $(id -u):$(id -g) --volume ${HOME}/llvm:/llvm --workdir /llvm llvm:23.1.8-amd64 bash`
 
 You'll now be in the container environment bash and can run the cmake commands to build. The following Cmake commands
 are very similar to the [Fushsia](clang/cmake/caches/Fuchsia.cmake) commands. The commands will build the llvm compiler
@@ -67,7 +67,7 @@ cmake -S llvm-project/llvm -B /llvm/${target}/build -G "Ninja" \
   -DCMAKE_C_COMPILER_LAUNCHER="/usr/bin/ccache" \
   -DCMAKE_CXX_COMPILER="/usr/bin/clang++" \
   -DCMAKE_CXX_COMPILER_LAUNCHER="/usr/bin/ccache" \
-  -DCMAKE_INSTALL_PREFIX="/llvm/${target}/19.1.2" \
+  -DCMAKE_INSTALL_PREFIX="/llvm/${target}/23.1.8" \
   -DCMAKE_RANLIB="/usr/bin/llvm-ranlib" \
   \
   -DIWYU_RESOURCE_RELATIVE_TO="iwyu" \
@@ -112,36 +112,36 @@ cmake --build /llvm/${target}/build -- install/strip
 Once you're done with the build for x64, exit the container and perform the above step again but this time, using the
 arm64 container with:
 
-`docker run --rm -it -u $(id -u):$(id -g) --volume ${HOME}/llvm:/llvm --workdir /llvm llvm:19.1.2-arm64 bash`
+`docker run --rm -it -u $(id -u):$(id -g) --volume ${HOME}/llvm:/llvm --workdir /llvm llvm:23.1.8-arm64 bash`
 
 ### Packaging the Linux Compiler
 
 At this point, you'll have two toolchains that are built for x86_64 and aarch64. LLVM does provide support for
 cross-compiling toolchains using bootstrapping but doing so requires setting up sysroots and cmake files that would be
-good to check out during the next iteration of RTC's compiler upgrade but to move forward, instead just build
-these toolchains independently and merge any new files from both architectures into each other for simplicity. When
-the toolchains are zipped, add -x86_64 or -aarch64 to the package name so the install dependencies framework can get
-the right architecture for the target node by using the ansibile_architecure.
+good to check out during the next iteration of RTC's compiler upgrade but to move forward, instead just build these
+toolchains independently and merge any new files from both architectures into each other for simplicity. When the
+toolchains are zipped, add -x86_64 or -aarch64 to the package name so the install dependencies framework can get the
+right architecture for the target node by using the ansibile_architecure.
 
 To merge the folders, you can perform a diff and then move over folders from one to the other and vice-versa.
 
 ```bash
-$ diff -r aarch64-unknown-linux-gnu/19.1.2 x86_64-unknown-linux-gnu/19.1.2/ | grep -v 'Binary files'
-Only in aarch64-unknown-linux-gnu/19.1.2/include: aarch64-unknown-linux-gnu
-Only in x86_64-unknown-linux-gnu/19.1.2/include: x86_64-unknown-linux-gnu
-Only in aarch64-unknown-linux-gnu/19.1.2/lib: aarch64-unknown-linux-gnu
-Only in aarch64-unknown-linux-gnu/19.1.2/lib/clang/19/lib: aarch64-unknown-linux-gnu
-Only in x86_64-unknown-linux-gnu/19.1.2/lib/clang/19/lib: x86_64-unknown-linux-gnu
-Only in x86_64-unknown-linux-gnu/19.1.2/lib: x86_64-unknown-linux-gnu
+$ diff -r aarch64-unknown-linux-gnu/23.1.8 x86_64-unknown-linux-gnu/23.1.8/ | grep -v 'Binary files'
+Only in aarch64-unknown-linux-gnu/23.1.8/include: aarch64-unknown-linux-gnu
+Only in x86_64-unknown-linux-gnu/23.1.8/include: x86_64-unknown-linux-gnu
+Only in aarch64-unknown-linux-gnu/23.1.8/lib: aarch64-unknown-linux-gnu
+Only in aarch64-unknown-linux-gnu/23.1.8/lib/clang/19/lib: aarch64-unknown-linux-gnu
+Only in x86_64-unknown-linux-gnu/23.1.8/lib/clang/19/lib: x86_64-unknown-linux-gnu
+Only in x86_64-unknown-linux-gnu/23.1.8/lib: x86_64-unknown-linux-gnu
 
-cp -r aarch64-unknown-linux-gnu/19.1.2/include/aarch64-unknown-linux-gnu x86_64-unknown-linux-gnu/19.1.2/include/
-cp -r x86_64-unknown-linux-gnu/19.1.2/include/x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu/19.1.2/include/
-cp -r aarch64-unknown-linux-gnu/19.1.2/lib/aarch64-unknown-linux-gnu x86_64-unknown-linux-gnu/19.1.2/lib/
-cp -r x86_64-unknown-linux-gnu/19.1.2/lib/x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu/19.1.2/lib/
-cp -r aarch64-unknown-linux-gnu/19.1.2/lib/clang/19/lib/aarch64-unknown-linux-gnu x86_64-unknown-linux-gnu/19.1.2/lib/clang/19/lib/
-cp -r x86_64-unknown-linux-gnu/19.1.2/lib/clang/19/lib/x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu/19.1.2/lib/clang/19/lib/
+cp -r aarch64-unknown-linux-gnu/23.1.8/include/aarch64-unknown-linux-gnu x86_64-unknown-linux-gnu/23.1.8/include/
+cp -r x86_64-unknown-linux-gnu/23.1.8/include/x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu/23.1.8/include/
+cp -r aarch64-unknown-linux-gnu/23.1.8/lib/aarch64-unknown-linux-gnu x86_64-unknown-linux-gnu/23.1.8/lib/
+cp -r x86_64-unknown-linux-gnu/23.1.8/lib/x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu/23.1.8/lib/
+cp -r aarch64-unknown-linux-gnu/23.1.8/lib/clang/19/lib/aarch64-unknown-linux-gnu x86_64-unknown-linux-gnu/23.1.8/lib/clang/19/lib/
+cp -r x86_64-unknown-linux-gnu/23.1.8/lib/clang/19/lib/x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu/23.1.8/lib/clang/19/lib/
 
-$ diff -r aarch64-unknown-linux-gnu/19.1.2 x86_64-unknown-linux-gnu/19.1.2/ | grep -v 'Binary files'
+$ diff -r aarch64-unknown-linux-gnu/23.1.8 x86_64-unknown-linux-gnu/23.1.8/ | grep -v 'Binary files'
 # no output means we're synced
 ```
 
@@ -149,8 +149,8 @@ Now that both folders have the missing bits for both, zip them up using the arch
 can have the native binaries.
 
 ```bash
-cd ${HOME}/llvm/x86_64-unknown-linux-gnu && rm -f llvm-19.1.2-x86_64.zip && zip -r llvm-19.1.2-x86_64.zip 19.1.2
-cd ${HOME}/llvm/aarch64-unknown-linux-gnu && rm -f llvm-19.1.2-aarch64.zip && zip -r llvm-19.1.2-aarch64.zip 19.1.2
+cd ${HOME}/llvm/x86_64-unknown-linux-gnu && rm -f llvm-23.1.8-x86_64.zip && zip -r llvm-23.1.8-x86_64.zip 23.1.8
+cd ${HOME}/llvm/aarch64-unknown-linux-gnu && rm -f llvm-23.1.8-aarch64.zip && zip -r llvm-23.1.8-aarch64.zip 23.1.8
 ```
 
 ## macOS
@@ -171,7 +171,7 @@ cmake -S /Users/Shared/llvm/llvm-project/llvm -B /Users/Shared/llvm/build -G "Ni
   -DCMAKE_BUILD_TYPE="Release" \
   -DCMAKE_C_COMPILER_LAUNCHER="ccache" \
   -DCMAKE_CXX_COMPILER_LAUNCHER="ccache" \
-  -DCMAKE_INSTALL_PREFIX="${HOME}/llvm/19.1.2" \
+  -DCMAKE_INSTALL_PREFIX="${HOME}/llvm/23.1.8" \
   -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
   \
   -DIWYU_RESOURCE_RELATIVE_TO="iwyu" \
@@ -191,7 +191,7 @@ cmake --build /Users/Shared/llvm/build -- check-clang-tools
 cmake --build /Users/Shared/llvm/build -- install/strip
 
 # zip
-cd /Users/Shared/llvm && rm -f llvm-19.1.2.zip && zip -r llvm-19.1.2.zip 19.1.2
+cd /Users/Shared/llvm && rm -f llvm-23.1.8.zip && zip -r llvm-23.1.8.zip 23.1.8
 ```
 
 ## Windows
@@ -209,7 +209,7 @@ choco install ninja
 :: Configure the release build (Use Debug instead of Release in CMAKE_BUILD_TYPE to debug tools)
 cmake -S C:/llvm/llvm-project/llvm -B C:/llvm/build -G "Ninja" ^
   -DCMAKE_BUILD_TYPE="Release" ^
-  -DCMAKE_INSTALL_PREFIX="C:/llvm/19.1.2" ^
+  -DCMAKE_INSTALL_PREFIX="C:/llvm/23.1.8" ^
   ^
   -DIWYU_RESOURCE_RELATIVE_TO="iwyu" ^
   ^
@@ -231,7 +231,7 @@ cmake --build C:/llvm/build -- ^
   tools/iwyu/install
 
 :: zip
-powershell Compress-Archive -Force C:/llvm/19.1.2 C:/llvm/llvm-19.1.2.zip
+powershell Compress-Archive -Force C:/llvm/23.1.8 C:/llvm/llvm-23.1.8.zip
 ```
 
 ## Cleanup
@@ -241,8 +241,8 @@ done with the build, you may want to delete your llvm folder entirely if space i
 
 ## Working with LLVM AST and Writing Your Own Clang-Tidy Checkers
 
-The document [Working with the LLVM AST](working_with_the_llvm_ast.md) explores resources and tips for understanding
-the LLVM AST, writing new clang-tidy checkers and modifying existing clang-tidy checkers.
+The document [Working with the LLVM AST](working_with_the_llvm_ast.md) explores resources and tips for understanding the
+LLVM AST, writing new clang-tidy checkers and modifying existing clang-tidy checkers.
 
 # The LLVM Compiler Infrastructure
 
